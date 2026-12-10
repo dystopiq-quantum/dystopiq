@@ -73,9 +73,9 @@ See [sdk/README.md](sdk/README.md) for `@dystopiq/sdk` usage.
 ## Related Repositories
 
 - [dystopiq-quantum/mldsa-evm](https://github.com/dystopiq-quantum/mldsa-evm) — standalone ML-DSA-44 EVM verifier, NIST ACVP conformance vectors, FIPS 202 SHAKE tests, differential fuzzing, and gas benchmarks.
-- `dystopiq-quantum/dystopiq-security` — threat model, invariants, invariant tests, and Slither triage (planned).
-- `dystopiq-quantum/quantum-exposure` — RPC scanner for measuring exposed secp256k1 public keys and balances (planned).
-- `dystopiq-quantum/dystopiq-web` — Dystopiq website, app interface, docs, and proof page (planned).
+- [dystopiq-quantum/dystopiq-security](https://github.com/dystopiq-quantum/dystopiq-security) — threat model, account invariants, Foundry invariant tests, and Slither static analysis triage.
+- [dystopiq-quantum/quantum-exposure](https://github.com/dystopiq-quantum/quantum-exposure) — reproducible EVM RPC scanner for measuring exposed secp256k1 public keys and balances.
+- [dystopiq-quantum/dystopiq-web](https://github.com/dystopiq-quantum/dystopiq-web) — Dystopiq website, app interface, docs, and proof page.
 
 ## Status
 
