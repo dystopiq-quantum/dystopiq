@@ -1,0 +1,57 @@
+{
+  "name": "@dystopiq/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for Dystopiq: quantum-safe hybrid accounts (ECDSA + ML-DSA-44) on Elysium.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "dystopiq": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "post-quantum",
+    "ml-dsa",
+    "fips-204",
+    "elysium",
+    "hyperliquid",
+    "kinetiq",
+    "smart-account",
+    "viem"
+  ],
+  "scripts": {
+    "abi": "node scripts/abi.mjs",
+    "build": "npm run abi && tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "@noble/post-quantum": "0.4.1",
+    "viem": "2.21.54"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "typescript": "5.7.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "homepage": "https://github.com/dystopiq-quantum",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dystopiq-quantum"
+  },
+  "bugs": {
+    "url": "https://github.com/dystopiq-quantum"
+  }
+}

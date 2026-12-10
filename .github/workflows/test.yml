@@ -1,0 +1,29 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: npm ci
+      - name: Libraries
+        working-directory: contracts
+        run: forge install foundry-rs/forge-std@v1.17.0 OpenZeppelin/openzeppelin-contracts@v5.1.0 --no-git
+      - name: Contracts
+        working-directory: contracts
+        run: forge test -vv
+      - name: End-to-end (local chain)
+        run: |
+          anvil --silent --gas-limit 300000000 &
+          sleep 2
+          cd contracts
+          PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
+          DYSQ_TREASURY=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
+          forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
+          cd ../sdk && npm test

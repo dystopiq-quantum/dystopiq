@@ -1,0 +1,29 @@
+{
+  "name": "dystopiq",
+  "private": true,
+  "description": "Quantum-safe accounts for Elysium: contracts, SDK and test tooling.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "sdk"
+  ],
+  "scripts": {
+    "vectors": "node contracts/tools/vectors.mjs",
+    "test:contracts": "cd contracts && forge test -vv",
+    "test:sdk": "npm --workspace sdk test",
+    "test": "npm run test:contracts && npm run test:sdk"
+  },
+  "devDependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "@noble/post-quantum": "0.4.1"
+  },
+  "homepage": "https://github.com/dystopiq-quantum",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dystopiq-quantum"
+  },
+  "bugs": {
+    "url": "https://github.com/dystopiq-quantum"
+  }
+}
