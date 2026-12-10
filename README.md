@@ -1,54 +1,62 @@
 # Dystopiq
 
-Quantum-safe accounts for **Elysium**, the Hyperliquid L2 by Kinetiq.
+[![CI](https://github.com/dystopiq-quantum/dystopiq/actions/workflows/test.yml/badge.svg)](https://github.com/dystopiq-quantum/dystopiq/actions/workflows/test.yml)
+
+Quantum-safe smart accounts for Elysium (the Hyperliquid L2 by Kinetiq).
 
 GitHub: https://github.com/dystopiq-quantum · X: https://x.com/Dystopiq_
 
-A Dystopiq account keeps one address forever and protects it with two signatures: the ECDSA key
-users already have, plus **ML-DSA-44** (NIST FIPS 204), verified on-chain. If elliptic curves
-fall to a quantum computer, the lattice signature still stands between an attacker and the funds.
+A Dystopiq account keeps a single address across key rotations and protects execution with two signatures: an ECDSA owner key plus ML-DSA-44 (NIST FIPS 204), verified on-chain.
 
-```
-contracts/   Solidity (Foundry): verifier, registry, account, factory, multisig, $DYSQ, governor
-sdk/         @dystopiq/sdk: TypeScript client built on viem and noble post-quantum
+```text
+contracts/   Solidity (Foundry): verifier, registry, account, factory, multisig, DYSQ token, governor
+sdk/         @dystopiq/sdk: TypeScript client built on viem and @noble/post-quantum
 ```
 
-## What is in the box
+## Contracts
 
-| Contract | What it does |
+| Contract | Role |
 | --- | --- |
-| `MLDSA44Verifier` | FIPS 204 ML-DSA-44 verification in the EVM, including SHAKE128/256. Optional on-chain key expansion makes each check about 4x cheaper. |
-| `SchemeRegistry` | The list of signature schemes accounts trust, behind a timelock. Adds new standards without redeploying accounts. |
-| `DystopiqAccount` | Smart account: hybrid execution, ECDSA-only small transfers, scoped session keys, key rotation on the same address, guardian recovery, ERC-1271. |
-| `DystopiqAccountFactory` | Deterministic deployment of accounts as minimal proxies. |
-| `PQMultisig` | M-of-N multisig with post-quantum signers and a timelock, for teams, treasuries and the security council. |
-| `DystopiqToken` ($DYSQ) | Fixed supply of 1,000,000,000. Governance votes, relayer fees, EIP-2612 permit. |
-| `DystopiqGovernor` | $DYSQ governance over the registry through a timelock, with the post-quantum council as veto. |
+| `MLDSA44Verifier` | On-chain FIPS 204 ML-DSA-44 verification and SHAKE128/256. Optional 4-row key expansion caches matrix rows as bytecode (`CREATE2` / `EXTCODECOPY`). |
+| `SchemeRegistry` | Timelocked registry of trusted post-quantum verifier contracts so new schemes can be added without redeploying accounts. |
+| `DystopiqAccount` | Smart account with hybrid execution (`executeHybrid`), daily-limited ECDSA transfers (`executeClassic`), scoped expiring session keys (`executeSession`), same-address PQ key rotation, guardian recovery, and ERC-1271. |
+| `DystopiqAccountFactory` | Deterministic minimal-proxy deployment of `DystopiqAccount` instances. |
+| `PQMultisig` | M-of-N post-quantum multisig with timelock for teams, treasuries, and the security council. |
+| `DystopiqToken` (`DYSQ`) | Fixed supply of 1,000,000,000 tokens with ERC20Votes and EIP-2612 permit for governance and relayer fees. |
+| `DystopiqGovernor` | `DYSQ` governance over `SchemeRegistry` via `TimelockController`, with optional post-quantum council veto (`CANCELLER_ROLE`). |
 
-## Measured gas
+## Measured Gas
 
-From `forge test -vv` on these contracts (Solidity 0.8.28, via-IR, 200 runs):
+Copied directly from `forge test -vv` in CI (Solidity 0.8.28, `via_ir = true`, `optimizer_runs = 200`, EVM `paris`):
 
 | Operation | Gas |
-| --- | --- |
-| ML-DSA-44 verify, expanded key | 4,781,594 |
-| ML-DSA-44 verify, raw key (no expansion) | 19,523,332 |
-| `expandKey` row 0 / rows 1 to 3 (once per key) | 5,906,421 / 4,412,621 |
-| `executeHybrid` (transfer + DYSQ relayer fee) | 5,093,280 |
-| `executeClassic` | 135,136 |
-| `executeSession` | 56,376 |
+| --- | ---: |
+| `MLDSA44Verifier.verify` (expanded key) | 4,821,895 |
+| `MLDSA44Verifier.verify` (raw key, no expansion) | 19,549,931 |
+| `MLDSA44Verifier.expandKey` row 0 (once per key) | 5,969,463 |
+| `MLDSA44Verifier.expandKey` rows 1 to 3 (once per key) | 4,468,550 / 4,468,549 / 4,468,391 |
+| `DystopiqAccount.executeHybrid` (expanded key, transfer + DYSQ fee) | 5,194,239 |
+| `DystopiqAccount.executeClassic` | 173,275 |
+| `DystopiqAccount.executeSession` | 128,521 |
+| `PQMultisig.approve` | 5,070,988 |
 
-## Quick start
+Local Anvil end-to-end `executeHybrid` transaction receipt gas used (`sdk/test/e2e.test.mjs`): 5,028,706.
+
+## Reproducing Locally
+
+Prerequisites: [Foundry](https://book.getfoundry.sh/) (`forge`, `anvil`) and Node.js >= 18.
 
 ```bash
-npm install                      # noble libraries for tests + SDK dependencies
-cd contracts && forge test -vv   # 44 tests, real ML-DSA signatures via ffi
+npm ci
+cd contracts
+forge install foundry-rs/forge-std@v1.17.0 OpenZeppelin/openzeppelin-contracts@v5.1.0 --no-git
+forge test -vv
 ```
 
-End to end on a local chain:
+End-to-end against a local Anvil node:
 
 ```bash
-anvil --gas-limit 300000000 &
+anvil --silent --gas-limit 300000000 &
 cd contracts
 PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
 DYSQ_TREASURY=0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
@@ -56,11 +64,23 @@ forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
 cd ../sdk && npm test
 ```
 
-Deploying and verifying on Elysium: see [contracts/README.md](contracts/README.md).
-Using the SDK: see [sdk/README.md](sdk/README.md).
+## Deploying and Verifying on Elysium
+
+See [contracts/README.md](contracts/README.md) for required environment variables (`contracts/.env.example`), `Deploy.s.sol`, `DeployCouncil.s.sol`, and contract verification commands.
+
+See [sdk/README.md](sdk/README.md) for `@dystopiq/sdk` usage.
+
+## Related Repositories
+
+- [dystopiq-quantum/mldsa-evm](https://github.com/dystopiq-quantum/mldsa-evm) — standalone ML-DSA-44 EVM verifier, NIST ACVP conformance vectors, FIPS 202 SHAKE tests, differential fuzzing, and gas benchmarks.
+- `dystopiq-quantum/dystopiq-security` — threat model, invariants, invariant tests, and Slither triage (planned).
+- `dystopiq-quantum/quantum-exposure` — RPC scanner for measuring exposed secp256k1 public keys and balances (planned).
+- `dystopiq-quantum/dystopiq-web` — Dystopiq website, app interface, docs, and proof page (planned).
 
 ## Status
 
-Building alongside Elysium. Not audited yet; read [SECURITY.md](SECURITY.md) before holding value.
+Not audited yet. Read [SECURITY.md](SECURITY.md) before holding value.
 
-MIT licensed.
+## License
+
+MIT
